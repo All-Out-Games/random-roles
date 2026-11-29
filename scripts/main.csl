@@ -46,6 +46,12 @@ Door :: class : Component {
 }
 
 world_references: World_References;
+hub_product_prices: Hashtable(string, string);
+
+hub_product_price :: proc(product_id: string) -> string {
+    price, _ := hub_product_prices.find(product_id);
+    return price;
+}
 
 World_References :: class : Component {
     lobby_spawn: Entity @ao_serialize;
@@ -60,6 +66,23 @@ World_References :: class : Component {
     ao_start :: proc(using this: World_References) {
         corpse_prefab = get_asset(Prefab_Asset, "prefabs/Corpse.prefab");
         world_references = this;
+
+        // The product includes a client-local thumbnail. Only its price belongs in synced state.
+        if Game.is_server() && rr_is_hub_game() {
+            product_ids: []string = {
+                GGG_PRODUCT_ID, MIMICER_PRODUCT_ID, LILY_PRODUCT_ID, BIG_CHARLIE_PRODUCT_ID,
+                HUNTER_PRODUCT_ID, MECH_GUARDIAN_PRODUCT_ID,
+                LOADOUT_EXTRA_TRAITOR_PRODUCT_ID, LOADOUT_EXTRA_CIVILIAN_PRODUCT_ID, LOADOUT_EXTRA_ANARCHIST_PRODUCT_ID,
+                ROLE_BOOST_TRAITOR_PRODUCT_ID, ROLE_BOOST_CIVILIAN_PRODUCT_ID, ROLE_BOOST_ANARCHIST_PRODUCT_ID
+            };
+            hub_product_prices.reserve(product_ids.count * 2);
+            for id: product_ids {
+                product := Purchasing.get_product(id);
+                if product.id == id {
+                    hub_product_prices.add(id, format_string("%", {product.price}));
+                }
+            }
+        }
     }
 
     teleport_near_lobby :: proc(using this: World_References, player: Player) {

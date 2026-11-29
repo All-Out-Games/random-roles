@@ -1062,9 +1062,8 @@ role_boost_card_bg :: proc(tab: int) -> UIK.Panel_Background_Kind {
 
 role_boost_draw_shop_card :: proc(player: Player, tab: int, handles: ref [..]Interact_Result, tabs: ref [..]int) {
     pid := role_boost_product_id(tab);
-    if pid == "" return;
-
-    product := Purchasing.get_product(pid);
+    price := hub_product_price(pid);
+    if price == "" return;
 
     card_h := 500.0;
     if player.device_kind == .PHONE {
@@ -1143,7 +1142,7 @@ role_boost_draw_shop_card :: proc(player: Player, tab: int, handles: ref [..]Int
     buy_ts := UIK.text_button();
     buy_ts.set_halign(.CENTER);
     buy_ts.set_word_wrap(false);
-    UIK.text(format_string("Buy - % Sparks", {product.price}), buy_ts);
+    UIK.text(format_string("Buy - % Sparks", {price}), buy_ts);
 
     UIK.panel_end();
     UIK.panel_end();
@@ -1341,7 +1340,8 @@ loadout_draw_equipped_list :: proc(player: Player, unlock_present: ref bool, unl
     }
 
     // Extra unlockable slot (priced in sparks)
-    if !extra_unlocked {
+    extra_price := hub_product_price(loadout_extra_product_id(tab));
+    if !extra_unlocked && extra_price != "" {
         unlock_row := UIK.layout_row();
         unlock_row.width       = UIK.flex(1);
         unlock_row.height      = UIK.pixels(72);
@@ -1386,11 +1386,6 @@ loadout_draw_equipped_list :: proc(player: Player, unlock_present: ref bool, unl
         price_ts.set_halign(.LEFT);
         price_ts.set_word_wrap(false);
         price_ts.set_size_mult(0.72);
-        extra_pid := loadout_extra_product_id(tab);
-        extra_price: s64 = 0;
-        if extra_pid != "" {
-            extra_price = Purchasing.get_product(extra_pid).price;
-        }
         UIK.text(format_string("% Sparks", {extra_price}), price_ts);
 
         UIK.panel_end(); // info
@@ -1667,7 +1662,7 @@ loadout_draw_collection_card :: proc(player: Player, role_idx: int, handles: ref
         UIK.panel_end();
 
         // Price + sparks badge
-        price := rg_get_role_price(role_idx);
+        price := hub_product_price(rg_get_role_product_id(role_idx));
         if price.count > 0 {
             price_row := UIK.layout_row();
             price_row.width  = UIK.fit();

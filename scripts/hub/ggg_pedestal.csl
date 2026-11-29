@@ -195,13 +195,6 @@ pedestal_is_new :: proc(role: Pedestal_Role) -> bool {
     return false;
 }
 
-pedestal_get_price :: proc(role: Pedestal_Role) -> string {
-    pid := pedestal_get_product_id(role);
-    if pid == "" return "";
-    product := Purchasing.get_product(pid);
-    return format_string("%", {product.price});
-}
-
 PEDESTAL_ACTION_INTERVAL :: 15.0;
 
 Role_Pedestal :: class : Interactable {
@@ -309,13 +302,15 @@ Role_Pedestal :: class : Interactable {
             if viewer.ninja_claimed label = "CLAIMED";
             UI.text(price_rect, price_ts, label);
         } else {
-            UI.text(price_rect, price_ts, pedestal_get_price(role));
-        }
-
-        if role != .NINJA && sparks_tex != null {
-            SPARK_HALF :: 0.15;
-            spark_rect := Rect.{price_pos, price_pos}.offset(0.48, 0).grow(SPARK_HALF, SPARK_HALF, SPARK_HALF, SPARK_HALF);
-            UI.quad(spark_rect.fit_aspect(sparks_tex.get_aspect()), sparks_tex, v4.{1.0, 0.9, 0.3, 1.0});
+            price := hub_product_price(pedestal_get_product_id(role));
+            if price != "" {
+                UI.text(price_rect, price_ts, price);
+                if sparks_tex != null {
+                    SPARK_HALF :: 0.15;
+                    spark_rect := Rect.{price_pos, price_pos}.offset(0.48, 0).grow(SPARK_HALF, SPARK_HALF, SPARK_HALF, SPARK_HALF);
+                    UI.quad(spark_rect.fit_aspect(sparks_tex.get_aspect()), sparks_tex, v4.{1.0, 0.9, 0.3, 1.0});
+                }
+            }
         }
 
         // Ninja's release badge stays visible after the free claim.
